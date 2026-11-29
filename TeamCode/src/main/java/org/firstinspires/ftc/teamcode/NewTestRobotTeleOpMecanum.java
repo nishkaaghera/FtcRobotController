@@ -13,7 +13,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 /*
  * This file includes a teleop (driver-controlled) file for the new test robot with Mecanumd
- * Wheels for the 2026-2027 FIRST® Tech Challenge.
+ * Wheels for the 2026-2027 FIRST® Tech Challeng
  */
 
 @TeleOp(name = "New Test Robot Teleop", group = "starterBot")
