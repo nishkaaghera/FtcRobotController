@@ -42,7 +42,9 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
     /*
      * These variables are used to control the velocity of the two launcher motors.
      */
-    public final int LAUNCHER_TARGET_VELOCITY = 1300; // 3000 RPM
+    public final int LAUNCHER_TARGET_VELOCITY = 1900; // 3000 RPM
+
+    public final int LAUNCHER_TARGET_VELOCITY_POLLEN = 1800; // 3000 RPM
     public final int LAUNCHER_MIN_VELOCITY = 1250;    // 3000 RPM
 
     // Gate positional servo constants (0.0 = left, 0.3 = right)
@@ -162,7 +164,7 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
 
     void launch() {
         if (gamepad1.right_bumper) {
-            leftLauncher.setVelocity(LAUNCHER_TARGET_VELOCITY / 2.8);
+            leftLauncher.setVelocity(LAUNCHER_TARGET_VELOCITY_POLLEN);
             rightLauncher.setVelocity(LAUNCHER_TARGET_VELOCITY);
         } else {
             leftLauncher.setVelocity(0);
