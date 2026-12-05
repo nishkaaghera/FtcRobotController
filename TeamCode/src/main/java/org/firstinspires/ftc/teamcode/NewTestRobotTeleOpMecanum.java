@@ -42,7 +42,7 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
     /*
      * These variables are used to control the velocity of the two launcher motors.
      */
-    public final int LAUNCHER_TARGET_VELOCITY = 1900; // 3000 RPM
+    public final int LAUNCHER_TARGET_VELOCITY = 2500; // 3000 RPM
 
     public final int LAUNCHER_TARGET_VELOCITY_POLLEN = 1800; // 3000 RPM
     public final int LAUNCHER_MIN_VELOCITY = 1250;    // 3000 RPM

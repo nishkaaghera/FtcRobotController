@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.util.Range;
 import org.firstinspires.ftc.teamcode.mechanisms.AprilTagWebcam;
 import org.firstinspires.ftc.teamcode.mechanisms.MecanumDrive;
 import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+
 /*------------------------------------------------------------------------------------------
  * This class is the FULL auto-alignment class. It includes systems to check what id we are
  * facing and auto align to it. The id can vary from 30 - 45 (the current BioBuzz id's).
@@ -64,15 +65,35 @@ public class AprilTagAutoAlignmentMecanumDrivetrain extends OpMode {
         strafe = gamepad1.left_stick_x;
         rotate = gamepad1.right_stick_x;
 
-        //------------------------- Get April Tag Info -------------------------
+        //------------------------- Get Best Middle April Tag Info -------------------------
 
         aprilTagWebcam.update();
-        AprilTagDetection targetTag = aprilTagWebcam.getTagInRange(30, 45);
+        // Priority selection: prefers middle tags (31, 32, 35, 36, 39, 40, 43, 44) over outer tags
+        AprilTagDetection targetTag = aprilTagWebcam.getBestMiddleTargetTag(30, 45);
 
-        //------------------------- Auto Allign Rotation Logic -------------------------
+        //------------------------- Auto Align Logic -------------------------
 
         if (gamepad1.left_trigger > 0.3) {
             if (targetTag != null) {
+                int tagId = targetTag.id;
+
+                // Set goal angle offset based on detected tag ID (reduced for outer tags)
+                if (tagId == 30 || tagId == 34 || tagId == 38 || tagId == 42) {
+                    // Leftmost tags: subtle offset right
+                    goalX = 0.3;
+                    telemetry.addData("Alignment Strategy", "ID %d (Outer Left) -> Subtle Offset Right", tagId);
+                } else if (tagId == 33 || tagId == 37 || tagId == 41 || tagId == 45) {
+                    // Rightmost tags: subtle offset left
+                    goalX = -0.3;
+                    telemetry.addData("Alignment Strategy", "ID %d (Outer Right) -> Subtle Offset Left", tagId);
+                } else if (tagId == 31 || tagId == 32 || tagId == 35 || tagId == 36 ||
+                           tagId == 39 || tagId == 40 || tagId == 43 || tagId == 44) {
+                    goalX = 0.0;
+                    telemetry.addData("Alignment Strategy", "ID %d (MIDDLE TAG) -> Align Center", tagId);
+                } else {
+                    goalX = 0.0;
+                }
+
                 double bearing = 0;
                 if (targetTag.ftcPose != null) {
                     bearing = targetTag.ftcPose.bearing;
@@ -81,8 +102,12 @@ public class AprilTagAutoAlignmentMecanumDrivetrain extends OpMode {
                     bearing = (targetTag.center.x - 320.0) * 0.09375;
                 }
                 error = goalX - bearing; // tx
+
+                // Deadband Check: STOP when aligned to prevent continuous left/right oscillations!
                 if (Math.abs(error) < angleTolerance) {
                     rotate = 0;
+                    strafe = 0;
+                    telemetry.addLine(">>> TARGET ALIGNED & LOCKED <<<");
                 } else {
                     double pTerm = error * kP;
 
@@ -90,7 +115,9 @@ public class AprilTagAutoAlignmentMecanumDrivetrain extends OpMode {
                     double dT = curTime - lastTime;
                     double dTerm = (dT > 0) ? ((error - lastError) / dT) * kD : 0;
 
-                    rotate = Range.clip(pTerm + dTerm, -0.4, 0.4);
+                    // Reduced micro-proportional rotation and strafe for subtle adjustments
+                    rotate = Range.clip(pTerm + dTerm, -0.10, 0.10);
+                    strafe = Range.clip(error * 0.010, -0.025, 0.025);
 
                     lastError = error;
                     lastTime = curTime;
@@ -98,12 +125,10 @@ public class AprilTagAutoAlignmentMecanumDrivetrain extends OpMode {
             } else {
                 lastTime = getRuntime();
                 lastError = 0;
-
             }
         } else {
             lastError = 0;
             lastTime = getRuntime();
-
         }
 
         //------------------------- Drive Motors! -------------------------
@@ -135,7 +160,7 @@ public class AprilTagAutoAlignmentMecanumDrivetrain extends OpMode {
         // ------------ Telemetry -------------
         if (targetTag != null) {
             if (gamepad1.left_trigger > 0.3) {
-                telemetry.addLine("AUTO ALIGN");
+                telemetry.addLine("AUTO ALIGN MODE");
             }
             aprilTagWebcam.displayDetectionTelemetry(targetTag);
             telemetry.addData("Error", error);

@@ -34,7 +34,7 @@ public class AprilTagWebcam {
         AprilTagLibrary.Builder libraryBuilder = new AprilTagLibrary.Builder();
         libraryBuilder.addTags(AprilTagGameDatabase.getCurrentGameTagLibrary());
         for (int i = 30; i <= 45; i++) {
-            libraryBuilder.addTag(i, "BioBuzz Tag " + i, 15.0, DistanceUnit.CM);
+            libraryBuilder.addTag(i, "BioBuzz Tag " + i, 3.0, DistanceUnit.INCH);
         }
         AprilTagLibrary customLibrary = libraryBuilder.build();
 
@@ -44,22 +44,23 @@ public class AprilTagWebcam {
                 .setDrawTagOutline(false)
                 .setDrawAxes(false)
                 .setDrawCubeProjection(false)
-                .setOutputUnits(DistanceUnit.CM, AngleUnit.DEGREES)
+                .setOutputUnits(DistanceUnit.INCH, AngleUnit.DEGREES)
+                .setNumThreads(4)
                 .build();
 
-        // Set decimation to 1.5f (with 15cm tag size calibration)
-        aprilTagProcessor.setDecimation(1.5f);
+        // Set decimation to 1.0f (no downsampling) for small 3" tags at 42" range
+        aprilTagProcessor.setDecimation(1.0f);
 
         VisionPortal.Builder builder = new VisionPortal.Builder();
         builder.setCamera(hwMap.get(WebcamName.class, "Webcam 1"));
         builder.setStreamFormat(VisionPortal.StreamFormat.MJPEG);
-        builder.setCameraResolution(new Size(640, 480));
+        builder.setCameraResolution(new Size(800, 600)); // Supported high resolution in MJPEG mode
         builder.enableLiveView(false); // reduce latency
 
         builder.addProcessor(aprilTagProcessor);
         visionPortal = builder.build();
 
-        setManualExposure(10, 240);
+        setManualExposure(15, 200);
     }
 
     private void setManualExposure(int exposureMS, int gain) {
@@ -110,9 +111,9 @@ public class AprilTagWebcam {
         if (detectedId.metadata != null) {
             telemetry.addLine(String.format("\n==== (ID %d) %s", detectedId.id, detectedId.metadata.name));
             if (detectedId.ftcPose != null) {
-                telemetry.addLine(String.format("XYZ %6.1f %6.1f %6.1f  (cm)", detectedId.ftcPose.x, detectedId.ftcPose.y, detectedId.ftcPose.z));
+                telemetry.addLine(String.format("XYZ %6.1f %6.1f %6.1f  (inch)", detectedId.ftcPose.x, detectedId.ftcPose.y, detectedId.ftcPose.z));
                 telemetry.addLine(String.format("PRY %6.1f %6.1f %6.1f  (deg)", detectedId.ftcPose.pitch, detectedId.ftcPose.roll, detectedId.ftcPose.yaw));
-                telemetry.addLine(String.format("RBE %6.1f %6.1f %6.1f  (cm, deg, deg)", detectedId.ftcPose.range, detectedId.ftcPose.bearing, detectedId.ftcPose.elevation));
+                telemetry.addLine(String.format("RBE %6.1f %6.1f %6.1f  (inch, deg, deg)", detectedId.ftcPose.range, detectedId.ftcPose.bearing, detectedId.ftcPose.elevation));
             } else {
                 telemetry.addLine("WARN: Metadata OK, but ftcPose is NULL");
             }
@@ -140,6 +141,62 @@ public class AprilTagWebcam {
                 return detection;
             }
         }
+        return null;
+    }
+
+    // Find middle tag priority target in range [minId, maxId] (prefers 31, 32, 35, 36, 39, 40, 43, 44)
+    public AprilTagDetection getBestMiddleTargetTag(int minId, int maxId) {
+        if (detectedTags == null || detectedTags.isEmpty()) {
+            return null;
+        }
+
+        List<AprilTagDetection> middleDetections = new ArrayList<>();
+        List<AprilTagDetection> outerDetections = new ArrayList<>();
+
+        for (AprilTagDetection tag : detectedTags) {
+            if (tag.id >= minId && tag.id <= maxId) {
+                int id = tag.id;
+                // Middle tags: 31, 32, 35, 36, 39, 40, 43, 44
+                if (id == 31 || id == 32 || id == 35 || id == 36 || id == 39 || id == 40 || id == 43 || id == 44) {
+                    middleDetections.add(tag);
+                } else {
+                    outerDetections.add(tag);
+                }
+            }
+        }
+
+        // Priority 1: Pick middle tag closest to camera center (320 px)
+        if (!middleDetections.isEmpty()) {
+            AprilTagDetection bestTag = middleDetections.get(0);
+            double minDist = (bestTag.center != null) ? Math.abs(bestTag.center.x - 320.0) : 9999.0;
+            for (AprilTagDetection tag : middleDetections) {
+                if (tag.center != null) {
+                    double dist = Math.abs(tag.center.x - 320.0);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        bestTag = tag;
+                    }
+                }
+            }
+            return bestTag;
+        }
+
+        // Priority 2: Fall back to outer tag closest to camera center
+        if (!outerDetections.isEmpty()) {
+            AprilTagDetection bestTag = outerDetections.get(0);
+            double minDist = (bestTag.center != null) ? Math.abs(bestTag.center.x - 320.0) : 9999.0;
+            for (AprilTagDetection tag : outerDetections) {
+                if (tag.center != null) {
+                    double dist = Math.abs(tag.center.x - 320.0);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        bestTag = tag;
+                    }
+                }
+            }
+            return bestTag;
+        }
+
         return null;
     }
 
