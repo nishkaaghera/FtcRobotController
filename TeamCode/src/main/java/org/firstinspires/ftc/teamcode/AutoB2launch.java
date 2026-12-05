@@ -415,7 +415,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
         /**
          *  Display the various control parameters while driving
          *
-         * @param straight  Set to true if we are driving straight, and the encoder positions should be included in the telemetry.
+         * @param straight  Set to true if we are driving straight, and the encoder positions should be included in the telemetry.(same with others)
          */
         private void sendTelemetry(boolean straight) {
 
@@ -435,7 +435,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
         }
 
         /**
-         * read the Robot heading directly from the IMU (in degrees)
+         * read the Robot heading directly from the IMU (now from encoders as the gyro has an issue) (in degrees)
          */
         public double getHeading() {
             YawPitchRollAngles orientation = imu.getRobotYawPitchRollAngles();
