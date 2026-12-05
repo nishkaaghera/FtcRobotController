@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
+import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
+
+
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -11,6 +14,7 @@ import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
+import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
@@ -100,19 +104,20 @@ public class NewAutoCodeA {
     public static class newAutoCodeA extends LinearOpMode {
 
         /* Declare OpMode members. */
-        private DcMotor leftFrontDrive   = null;
-
+        private DcMotor leftFrontDrive = null;
         private DcMotor leftBackDrive = null;
-        private DcMotor rightFrontDrive  = null;
-
+        private DcMotor rightFrontDrive = null;
         private DcMotor rightBackDrive = null;
-        private IMU imu         = null;      // Control/Expansion Hub IMU
-        private DcMotorEx launcher = null;
-        private CRServo windmillServo = null;
+        private DcMotorEx leftLauncher = null;
+        private CRServo LeftLauncher = null;
+
+
+        private Servo gateServo = null;
+        private Servo flowerServo = null;
         private double          headingError  = 0;
 
-        public final int LAUNCHER_TARGET_VELOCITY = 1250; //2678 RPM
-        public final int LAUNCHER_MIN_VELOCITY = 1200; //2571 RPM
+        public final int LAUNCHER_TARGET_VELOCITY = 470; //2678 RPM
+        public final int LAUNCHER_MIN_VELOCITY = 425; //2571 RPM
 
         static final long FEED_TIME_MS = 400;
 
@@ -151,6 +156,7 @@ public class NewAutoCodeA {
         // Decrease these numbers if the heading does not settle on the correct value (eg: very agile robot with omni wheels)
         static final double     P_TURN_GAIN            = 0.02;     // Larger is more responsive, but also less stable.
         static final double     P_DRIVE_GAIN           = 0.03;     // Larger is more responsive, but also less stable.
+        private IMU imu = null;
 
 
         @Override
@@ -161,8 +167,8 @@ public class NewAutoCodeA {
             leftBackDrive   = hardwareMap.get(DcMotor.class, "left_back_drive");
             rightFrontDrive = hardwareMap.get(DcMotor.class, "right_front_drive");
             rightBackDrive = hardwareMap.get(DcMotor.class, "right_back_drive");
-            launcher = hardwareMap.get(DcMotorEx.class, "launcher");
-            windmillServo = hardwareMap.get(CRServo.class, "windmillServo");
+            leftLauncher = hardwareMap.get(DcMotorEx.class, "left_launcher");
+            LeftLauncher = hardwareMap.get(CRServo.class, "LeftLauncher");
             // To drive forward, most robots need the motor on one side to be reversed, because the axles point in opposite directions.
             // When run, this OpMode should start both motors driving forward. So adjust these two lines based on your first test drive.
             // Note: The settings here assume direct drive on left and right wheels.  Gear Reduction or 90 Deg drives may require direction flips
@@ -175,8 +181,8 @@ public class NewAutoCodeA {
              *
              * To Do:  EDIT these two lines to match YOUR mounting configuration.
              */
-            RevHubOrientationOnRobot.LogoFacingDirection logoDirection = RevHubOrientationOnRobot.LogoFacingDirection.LEFT;
-            RevHubOrientationOnRobot.UsbFacingDirection usbDirection = RevHubOrientationOnRobot.UsbFacingDirection.UP;
+            RevHubOrientationOnRobot.LogoFacingDirection logoDirection = RevHubOrientationOnRobot.LogoFacingDirection.UP;
+            RevHubOrientationOnRobot.UsbFacingDirection usbDirection = RevHubOrientationOnRobot.UsbFacingDirection.RIGHT;
             RevHubOrientationOnRobot orientationOnRobot = new RevHubOrientationOnRobot(logoDirection, usbDirection);
 
             // Now initialize the IMU with this mounting orientation
@@ -189,18 +195,18 @@ public class NewAutoCodeA {
             rightFrontDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
             leftBackDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
             rightBackDrive.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-            leftFrontDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-            rightFrontDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-            leftBackDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
-            rightBackDrive.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+            leftFrontDrive.setZeroPowerBehavior(BRAKE);
+            rightFrontDrive.setZeroPowerBehavior(BRAKE);
+            leftBackDrive.setZeroPowerBehavior(BRAKE);
+            rightBackDrive.setZeroPowerBehavior(BRAKE);
 
-            launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+            leftLauncher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-            launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
+            leftLauncher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
 
-            windmillServo.setPower(0);
 
-            windmillServo.setDirection(DcMotorSimple.Direction.REVERSE);
+            LeftLauncher.setPower(0);
+            LeftLauncher.setDirection(DcMotorSimple.Direction.REVERSE);
 
             // Wait for the game to start (Display Gyro value while waiting)
             while (opModeInInit()) {
@@ -214,7 +220,11 @@ public class NewAutoCodeA {
             leftBackDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
             rightBackDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
             imu.resetYaw();
-            launch(10);
+
+            leftLauncher.setVelocity(LAUNCHER_TARGET_VELOCITY);  // flywheel only, warming up
+            sleep(2000);                                         // wait 2 seconds
+            LeftLauncher.setPower(1.0);
+            launch(4.0);                                         // now the windmill feeds for 4 seconds // shoot for 4 seconds
 
             // Step through each leg of the path,
             // Notes:   Reverse movement is obtained by setting a negative distance (not speed)
@@ -222,13 +232,13 @@ public class NewAutoCodeA {
             //          Add a sleep(2000) after any step to keep the telemetry data visible for review
 
 
-            turnToHeading(TURN_SPEED, -45.0);            // turn 45° left
-            holdHeading(TURN_SPEED, -45.0, 0.5);         // let it settle
-            driveStraight(DRIVE_SPEED, 85.0, 45.0);     // drive 93" forward, staying at 45°   // Drive Forward 24"
+            turnToHeading(TURN_SPEED, 15.0);            // turn 45° left
+            holdHeading(TURN_SPEED, 15.0, 0.5);         // let it settle
+            driveStraight(DRIVE_SPEED, -69.0, 45.0);     // drive 93" forward, staying at 45°   // Drive Forward 24"
             // Turn  CW to -45 Degrees
-            turnToHeading(TURN_SPEED, 10.0);
-            holdHeading(TURN_SPEED, 10.0, 0.5);         // let it settle
-            driveStraight(DRIVE_SPEED, 32.0, 10.0);
+            //turnToHeading(TURN_SPEED, -10.0);
+            //holdHeading(TURN_SPEED, -5.0, 0.5);         // let it settle
+            //driveStraight(DRIVE_SPEED, -30.0, -5.0);
 
 
             // Turn  CCW  to  45 Degrees
@@ -473,25 +483,28 @@ public class NewAutoCodeA {
             YawPitchRollAngles orientation = imu.getRobotYawPitchRollAngles();
             return orientation.getYaw(AngleUnit.DEGREES);
         }
-        public void launch(int balls) {
-            launcher.setVelocity(LAUNCHER_TARGET_VELOCITY);           // start the flywheel, keep it on the whole time
 
-            for (int i = 1; i <= balls; i++) {
-                // wait until the flywheel is back up to speed
-
-                while (opModeIsActive() && launcher.getVelocity() < LAUNCHER_MIN_VELOCITY)  {
-                    telemetry.addData("Ball", i);
-                    telemetry.addData("Launcher", "spinning up %.0f", launcher.getVelocity());
-                    telemetry.update();
-                }
-                windmillServo.setPower(1.0);                          // feed one ball
-                sleep(FEED_TIME_MS);
-                windmillServo.setPower(0);                            // stop feeding
-                sleep(300);                                           // short pause before the next ball
+        public void launch(double seconds) {
+            leftLauncher.setVelocity(LAUNCHER_TARGET_VELOCITY);   // start the flywheel
+            telemetry.addData("Launcher velocity", "%.0f", leftLauncher.getVelocity());
+            ElapsedTime launchTimer = new ElapsedTime();          // start a stopwatch
+            int counter =0;
+            while (opModeIsActive() && counter < 4) {
+                //if (leftLauncher.getVelocity() >= LAUNCHER_MIN_VELOCITY) {
+                LeftLauncher.setPower(1.0);
+                sleep(2000);// up to speed: feed
+                LeftLauncher.setPower(0);                    // too slow: wait
+                counter++;
+                telemetry.addData("Launch time", "%.1f / %.1f s", launchTimer.seconds(), seconds);
+                telemetry.addData("Launcher", "%.0f", leftLauncher.getVelocity());
+                telemetry.addData("servo power", "%.0f", LeftLauncher.getPower());
+                telemetry.addData("counter", "%d", counter);
+                telemetry.update();
             }
 
-            launcher.setVelocity(0);                                  // all done, stop the flywheel
-        }                             // stop the flywheel
+            LeftLauncher.setPower(0);                            // stop feeding
+            leftLauncher.setVelocity(0);                          // stop the flywheel
+        }                // stop the flywheel
     }
 
 }
