@@ -116,8 +116,8 @@ public class NewAutoCodeA {
         private Servo flowerServo = null;
         private double          headingError  = 0;
 
-        public final int LAUNCHER_TARGET_VELOCITY = 470; //2678 RPM
-        public final int LAUNCHER_MIN_VELOCITY = 425; //2571 RPM
+        public final int LAUNCHER_TARGET_VELOCITY = 1875; //2678 RPM
+        public final int LAUNCHER_MIN_VELOCITY = 500; //2571 RPM
 
         static final long FEED_TIME_MS = 400;
 
@@ -234,11 +234,11 @@ public class NewAutoCodeA {
 
             turnToHeading(TURN_SPEED, 15.0);            // turn 45° left
             holdHeading(TURN_SPEED, 15.0, 0.5);         // let it settle
-            driveStraight(DRIVE_SPEED, -69.0, 45.0);     // drive 93" forward, staying at 45°   // Drive Forward 24"
+            driveStraight(DRIVE_SPEED, -95.0, 45.0);     // drive 93" forward, staying at 45°   // Drive Forward 24"
             // Turn  CW to -45 Degrees
-            //turnToHeading(TURN_SPEED, -10.0);
-            //holdHeading(TURN_SPEED, -5.0, 0.5);         // let it settle
-            //driveStraight(DRIVE_SPEED, -30.0, -5.0);
+            turnToHeading(TURN_SPEED, -5.0);
+            holdHeading(TURN_SPEED, -5.0, 0.5);         // let it settle
+            driveStraight(DRIVE_SPEED, -15.0, -5.0);
 
 
             // Turn  CCW  to  45 Degrees
@@ -487,12 +487,15 @@ public class NewAutoCodeA {
         public void launch(double seconds) {
             leftLauncher.setVelocity(LAUNCHER_TARGET_VELOCITY);   // start the flywheel
             telemetry.addData("Launcher velocity", "%.0f", leftLauncher.getVelocity());
-            ElapsedTime launchTimer = new ElapsedTime();          // start a stopwatch
+            ElapsedTime launchTimer = new ElapsedTime();
+            launchTimer.reset();
+            // start a stopwatch
+            /*
             int counter =0;
             while (opModeIsActive() && counter < 4) {
                 //if (leftLauncher.getVelocity() >= LAUNCHER_MIN_VELOCITY) {
-                LeftLauncher.setPower(1.0);
-                sleep(2000);// up to speed: feed
+                LeftLauncher.setPower(0.5);
+                sleep(500);// up to speed: feed
                 LeftLauncher.setPower(0);                    // too slow: wait
                 counter++;
                 telemetry.addData("Launch time", "%.1f / %.1f s", launchTimer.seconds(), seconds);
@@ -501,7 +504,18 @@ public class NewAutoCodeA {
                 telemetry.addData("counter", "%d", counter);
                 telemetry.update();
             }
-
+*/
+            while (opModeIsActive() && launchTimer.seconds() < seconds) {
+                if (leftLauncher.getVelocity() >= LAUNCHER_MIN_VELOCITY) {
+                    LeftLauncher.setPower(0.5);
+                }else {
+                    LeftLauncher.setPower(0);
+                }// too slow: wait
+                telemetry.addData("Launch time", "%.1f / %.1f s", launchTimer.seconds(), seconds);
+                telemetry.addData("Launcher", "%.0f", leftLauncher.getVelocity());
+                telemetry.addData("servo power", "%.0f", LeftLauncher.getPower());
+                telemetry.update();
+            }
             LeftLauncher.setPower(0);                            // stop feeding
             leftLauncher.setVelocity(0);                          // stop the flywheel
         }                // stop the flywheel
