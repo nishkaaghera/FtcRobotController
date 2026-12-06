@@ -14,6 +14,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 /*
  * This file includes a teleop (driver-controlled) file for the new test robot with Mecanum
  * Wheels for the 2026-2027 FIRST® Tech Challenge.
+ * Parameters are read dynamically from blackboard (configured in RobotConfigOpMode).
  */
 
 @TeleOp(name = "New Test Robot Teleop", group = "starterBot")
@@ -39,16 +40,23 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
     private boolean isPollenRunning = false;
     private boolean lastButtonX = false;
 
-    /*
-     * These variables are used to control the velocity of the two launcher motors.
-     */
-    public final int LAUNCHER_TARGET_VELOCITY = 1900; // 3000 RPM
-    public final int LAUNCHER_TARGET_VELOCITY_POLLEN = 1875; // 3000 RPM
-    public final int LAUNCHER_MIN_VELOCITY = 1250;    // 3000 RPM
+    // Configurable parameters (loaded from blackboard or fallback defaults)
+    private double nectarDownPosition;
+    private double nectarUpPosition;
+    private double teleOpPollenPower;
+    private double teleOpIntakeBoost;
+    private int launcherMinVelocity;
+    private int launcherTargetVelocityPollen;
+    private int launcherTargetVelocity;
 
-    // Nectar launcher positional servo constants (0.0 = down, 0.3 = up)
-    public static final double NECTAR_DOWN_POSITION = 0.0;
-    public static final double NECTAR_UP_POSITION = 0.8;
+    // Fallback constants
+    public static final double DEFAULT_NECTAR_DOWN_POSITION = 0.0;
+    public static final double DEFAULT_NECTAR_UP_POSITION = 0.3;
+    public static final double DEFAULT_TELEOP_POLLEN_POWER = 1.0;
+    public static final double DEFAULT_TELEOP_INTAKE_BOOST = 0.5;
+    public static final int DEFAULT_LAUNCHER_MIN_VELOCITY = 1250;
+    public static final int DEFAULT_LAUNCHER_TARGET_VELOCITY_POLLEN = 1875;
+    public static final int DEFAULT_LAUNCHER_TARGET_VELOCITY = 1900;
 
     double leftFrontPower;
     double rightFrontPower;
@@ -61,6 +69,15 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
 
     @Override
     public void init() {
+        // Load configurations safely from blackboard (or defaults)
+        nectarDownPosition = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_NECTAR_DOWN_POSITION, DEFAULT_NECTAR_DOWN_POSITION);
+        nectarUpPosition = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_NECTAR_UP_POSITION, DEFAULT_NECTAR_UP_POSITION);
+        teleOpPollenPower = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_POLLEN_POWER, DEFAULT_TELEOP_POLLEN_POWER);
+        teleOpIntakeBoost = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_INTAKE_BOOST, DEFAULT_TELEOP_INTAKE_BOOST);
+        launcherMinVelocity = getBlackboardInt(RobotConfigOpMode.KEY_TELEOP_LAUNCHER_MIN_VELOCITY, DEFAULT_LAUNCHER_MIN_VELOCITY);
+        launcherTargetVelocityPollen = getBlackboardInt(RobotConfigOpMode.KEY_TELEOP_TARGET_VELOCITY_POLLEN, DEFAULT_LAUNCHER_TARGET_VELOCITY_POLLEN);
+        launcherTargetVelocity = getBlackboardInt(RobotConfigOpMode.KEY_TELEOP_TARGET_VELOCITY_NECTAR, DEFAULT_LAUNCHER_TARGET_VELOCITY);
+
         leftFrontDrive = hardwareMap.get(DcMotor.class, "left_front_drive");
         rightFrontDrive = hardwareMap.get(DcMotor.class, "right_front_drive");
         leftBackDrive = hardwareMap.get(DcMotor.class, "left_back_drive");
@@ -93,7 +110,7 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
         pollenLauncherServo.setDirection(DcMotorSimple.Direction.REVERSE);
 
         // Set initial nectar launcher servo position to down
-        nectarLauncherServo.setPosition(NECTAR_DOWN_POSITION);
+        nectarLauncherServo.setPosition(nectarDownPosition);
         isNectarUp = false;
         lastButtonA = false;
 
@@ -115,13 +132,13 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
 
         launch();
 
-        // Single Button A Toggle: Press once -> NECTAR_UP_POSITION, Press again -> NECTAR_DOWN_POSITION
+        // Single Button A Toggle: Press once -> nectarUpPosition, Press again -> nectarDownPosition
         if (gamepad1.a && !lastButtonA) {
             isNectarUp = !isNectarUp;
             if (isNectarUp) {
-                nectarLauncherServo.setPosition(NECTAR_UP_POSITION);
+                nectarLauncherServo.setPosition(nectarUpPosition);
             } else {
-                nectarLauncherServo.setPosition(NECTAR_DOWN_POSITION);
+                nectarLauncherServo.setPosition(nectarDownPosition);
             }
         }
         lastButtonA = gamepad1.a;
@@ -161,26 +178,42 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
         rightBackDrive.setPower(rightBackPower);
     }
 
+    private int getBlackboardInt(String key, int defaultValue) {
+        Object val = blackboard.get(key);
+        if (val instanceof Number) {
+            return ((Number) val).intValue();
+        }
+        return defaultValue;
+    }
+
+    private double getBlackboardDouble(String key, double defaultValue) {
+        Object val = blackboard.get(key);
+        if (val instanceof Number) {
+            return ((Number) val).doubleValue();
+        }
+        return defaultValue;
+    }
+
     void launch() {
         if (gamepad1.right_bumper) {
-            pollenLauncherMotor.setVelocity(LAUNCHER_TARGET_VELOCITY_POLLEN);
-            nectarLauncherMotor.setVelocity(LAUNCHER_TARGET_VELOCITY);
+            pollenLauncherMotor.setVelocity(launcherTargetVelocityPollen);
+            nectarLauncherMotor.setVelocity(launcherTargetVelocity);
         } else {
             pollenLauncherMotor.setVelocity(0);
             nectarLauncherMotor.setVelocity(0);
         }
 
-        // Single Button X Toggle: Press once -> Power 1.0 (ON), Press again -> Power 0.0 (OFF)
+        // Single Button X Toggle: Press once -> Power teleOpPollenPower (ON), Press again -> Power 0.0 (OFF)
         if (gamepad1.x && !lastButtonX) {
             isPollenRunning = !isPollenRunning;
-            pollenPower = isPollenRunning ? 1.0 : 0.0;
+            pollenPower = isPollenRunning ? teleOpPollenPower : 0.0;
         }
         lastButtonX = gamepad1.x;
 
         pollenLauncherServo.setPower(pollenPower);
 
-        if (gamepad1.right_bumper && pollenLauncherMotor.getVelocity() > LAUNCHER_MIN_VELOCITY && nectarLauncherMotor.getVelocity() > LAUNCHER_MIN_VELOCITY) {
-            intakePower += 0.5;
+        if (gamepad1.right_bumper && pollenLauncherMotor.getVelocity() > launcherMinVelocity && nectarLauncherMotor.getVelocity() > launcherMinVelocity) {
+            intakePower += teleOpIntakeBoost;
         }
     }
 }

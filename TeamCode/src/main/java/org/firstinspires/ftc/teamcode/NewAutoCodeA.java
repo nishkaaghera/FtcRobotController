@@ -20,6 +20,7 @@ import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 
 /*
  * This OpMode illustrates driving an autonomous path based on Gyro (IMU) heading and encoder counts.
+ * All parameters are read dynamically from blackboard (configured in RobotConfigOpMode).
  */
 
 @Autonomous(name = "Robot: New Auto Code A", group = "starterBot")
@@ -38,13 +39,24 @@ public class NewAutoCodeA extends LinearOpMode {
     private Servo flowerServo = null;
     private double headingError = 0;
 
-    public final int POLLEN_TARGET_VELOCITY = 1875; // 2678 RPM
-    public final int POLLEN_MIN_VELOCITY = 500;    // 2571 RPM
+    // Configurable values (loaded from blackboard or defaults)
+    private int pollenTargetVelocity;
+    private int pollenMinVelocity;
+    private double pollenTargetPower;
+    private int flywheelWarmupMs;
+    private double launchDurationSec;
+    private double autoDriveSpeed;
+    private double autoTurnSpeed;
+    private double autoPDriveGain;
+    private double autoPTurnGain;
+
+    private double autoStage1TurnLeftConfig;
+    private double autoStage1HoldTimeConfig;
+    private double autoStage1DriveStraightConfig;
+    private double autoStage2TurnLeftConfig;
+    private double autoStage2DriveStraightConfig;
 
     public static final double POLLEN_MIN_POWER = 0.0;
-    public static final double POLLEN_TARGET_POWER = 0.5;
-
-    static final long FEED_TIME_MS = 400;
 
     private double targetHeading = 0;
     private double driveSpeed = 0;
@@ -60,22 +72,33 @@ public class NewAutoCodeA extends LinearOpMode {
     static final double COUNTS_PER_INCH = (COUNTS_PER_MOTOR_REV * DRIVE_GEAR_REDUCTION) /
             (WHEEL_DIAMETER_INCHES * Math.PI);
 
-    static final double DRIVE_SPEED = 0.4;
-    static final double TURN_SPEED = 0.2;
     static final double HEADING_THRESHOLD = 1.0;
-
-    static final double P_TURN_GAIN = 0.02;
-    static final double P_DRIVE_GAIN = 0.03;
 
     @Override
     public void runOpMode() {
+
+        // Read configuration parameters safely from blackboard (or fallback defaults)
+        pollenTargetVelocity = getBlackboardInt(RobotConfigOpMode.KEY_AUTO_POLLEN_TARGET_VELOCITY, 1875);
+        pollenMinVelocity = getBlackboardInt(RobotConfigOpMode.KEY_AUTO_POLLEN_MIN_VELOCITY, 500);
+        pollenTargetPower = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_POLLEN_TARGET_SERVO_POWER, 0.5);
+        flywheelWarmupMs = getBlackboardInt(RobotConfigOpMode.KEY_AUTO_FLYWHEEL_WARMUP_MS, 2000);
+        launchDurationSec = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_LAUNCH_DURATION_SEC, 4.0);
+        autoDriveSpeed = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_DRIVE_SPEED, 0.4);
+        autoTurnSpeed = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_TURN_SPEED, 0.2);
+        autoPDriveGain = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_P_DRIVE_GAIN, 0.03);
+        autoPTurnGain = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_P_TURN_GAIN, 0.02);
+
+        autoStage1TurnLeftConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_TURN_LEFT, 30.0);
+        autoStage1HoldTimeConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_HOLD_TIME, 0.5);
+        autoStage1DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_DRIVE_STRAIGHT, -85.0);
+        autoStage2TurnLeftConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE2_TURN_LEFT, 0.0);
+        autoStage2DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE2_DRIVE_STRAIGHT, -15.0);
 
         // Initialize drive system variables
         leftFrontDrive = hardwareMap.get(DcMotor.class, "left_front_drive");
         leftBackDrive = hardwareMap.get(DcMotor.class, "left_back_drive");
         rightFrontDrive = hardwareMap.get(DcMotor.class, "right_front_drive");
         rightBackDrive = hardwareMap.get(DcMotor.class, "right_back_drive");
-        // Initialize motors and servos
         pollenLauncherMotor = hardwareMap.get(DcMotorEx.class, "pollen_motor");
         pollenLauncherServo = hardwareMap.get(CRServo.class, "pollen_servo");
 
@@ -109,6 +132,8 @@ public class NewAutoCodeA extends LinearOpMode {
         // Wait for the game to start
         while (opModeInInit()) {
             telemetry.addData(">", "Robot Heading = %4.0f", getHeading());
+            telemetry.addData("Configured Velocity", pollenTargetVelocity);
+            telemetry.addData("Configured Power", pollenTargetPower);
             telemetry.update();
         }
 
@@ -118,20 +143,20 @@ public class NewAutoCodeA extends LinearOpMode {
         rightBackDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         imu.resetYaw();
 
-        pollenLauncherMotor.setVelocity(POLLEN_TARGET_VELOCITY); // flywheel warming up
-        sleep(2000);
-        pollenLauncherServo.setPower(POLLEN_TARGET_POWER);
-        launch(4.0); // feed for 4 seconds
+        pollenLauncherMotor.setVelocity(pollenTargetVelocity); // flywheel warming up
+        sleep(flywheelWarmupMs);
+        pollenLauncherServo.setPower(pollenTargetPower);
+        launch(launchDurationSec); // feed for launch duration
 
-        // Step 1: Turn 30° Left and drive 85" forward
-        turnToHeading(TURN_SPEED, 30.0);
-        holdHeading(TURN_SPEED, 30.0, 0.5);
-        driveStraight(DRIVE_SPEED, -85.0, 30.0); // Drive 85" FORWARD holding heading 30.0°
+        // Step 1: Stage 1 Turn Left & Drive
+        turnToHeading(autoTurnSpeed, autoStage1TurnLeftConfig);
+        holdHeading(autoTurnSpeed, autoStage1TurnLeftConfig, autoStage1HoldTimeConfig);
+        driveStraight(autoDriveSpeed, autoStage1DriveStraightConfig, autoStage1TurnLeftConfig);
 
-        // Step 2: Turn back to original orientation (0.0°) and drive 15" forward
-        turnToHeading(TURN_SPEED, 0.0);
-        holdHeading(TURN_SPEED, 0.0, 0.5);
-        driveStraight(DRIVE_SPEED, -15.0, 0.0); // Drive 15" FORWARD holding heading 0.0°
+        // Step 2: Stage 2 Turn Left & Drive
+        turnToHeading(autoTurnSpeed, autoStage2TurnLeftConfig);
+        holdHeading(autoTurnSpeed, autoStage2TurnLeftConfig, autoStage1HoldTimeConfig);
+        driveStraight(autoDriveSpeed, autoStage2DriveStraightConfig, autoStage2TurnLeftConfig);
 
         telemetry.addData("Path", "Complete");
         telemetry.update();
@@ -161,7 +186,7 @@ public class NewAutoCodeA extends LinearOpMode {
                     (leftFrontDrive.isBusy() && leftBackDrive.isBusy() &&
                             rightFrontDrive.isBusy() && rightBackDrive.isBusy())) {
 
-                turnSpeed = getSteeringCorrection(heading, P_DRIVE_GAIN);
+                turnSpeed = getSteeringCorrection(heading, autoPDriveGain);
 
                 if (distance < 0)
                     turnSpeed *= -1.0;
@@ -179,10 +204,10 @@ public class NewAutoCodeA extends LinearOpMode {
     }
 
     public void turnToHeading(double maxTurnSpeed, double heading) {
-        getSteeringCorrection(heading, P_DRIVE_GAIN);
+        getSteeringCorrection(heading, autoPDriveGain);
 
         while (opModeIsActive() && (Math.abs(headingError) > HEADING_THRESHOLD)) {
-            turnSpeed = getSteeringCorrection(heading, P_TURN_GAIN);
+            turnSpeed = getSteeringCorrection(heading, autoPTurnGain);
             turnSpeed = Range.clip(turnSpeed, -maxTurnSpeed, maxTurnSpeed);
             moveRobot(0, turnSpeed);
             sendTelemetry(false);
@@ -196,7 +221,7 @@ public class NewAutoCodeA extends LinearOpMode {
         holdTimer.reset();
 
         while (opModeIsActive() && (holdTimer.time() < holdTime)) {
-            turnSpeed = getSteeringCorrection(heading, P_TURN_GAIN);
+            turnSpeed = getSteeringCorrection(heading, autoPTurnGain);
             turnSpeed = Range.clip(turnSpeed, -maxTurnSpeed, maxTurnSpeed);
             moveRobot(0, turnSpeed);
             sendTelemetry(false);
@@ -255,15 +280,31 @@ public class NewAutoCodeA extends LinearOpMode {
         return orientation.getYaw(AngleUnit.DEGREES);
     }
 
+    private int getBlackboardInt(String key, int defaultValue) {
+        Object val = blackboard.get(key);
+        if (val instanceof Number) {
+            return ((Number) val).intValue();
+        }
+        return defaultValue;
+    }
+
+    private double getBlackboardDouble(String key, double defaultValue) {
+        Object val = blackboard.get(key);
+        if (val instanceof Number) {
+            return ((Number) val).doubleValue();
+        }
+        return defaultValue;
+    }
+
     public void launch(double seconds) {
-        pollenLauncherMotor.setVelocity(POLLEN_TARGET_VELOCITY);
+        pollenLauncherMotor.setVelocity(pollenTargetVelocity);
         telemetry.addData("Pollen Launcher velocity", "%.0f", pollenLauncherMotor.getVelocity());
         ElapsedTime launchTimer = new ElapsedTime();
         launchTimer.reset();
 
         while (opModeIsActive() && launchTimer.seconds() < seconds) {
-            if (pollenLauncherMotor.getVelocity() >= POLLEN_MIN_VELOCITY) {
-                pollenLauncherServo.setPower(POLLEN_TARGET_POWER);
+            if (pollenLauncherMotor.getVelocity() >= pollenMinVelocity) {
+                pollenLauncherServo.setPower(pollenTargetPower);
             } else {
                 pollenLauncherServo.setPower(POLLEN_MIN_POWER);
             }
