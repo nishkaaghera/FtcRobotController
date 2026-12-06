@@ -12,8 +12,8 @@ import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
 
 /*
- * This file includes a teleop (driver-controlled) file for the new test robot with Mecanumd
- * Wheels for the 2026-2027 FIRST® Tech Challeng
+ * This file includes a teleop (driver-controlled) file for the new test robot with Mecanum
+ * Wheels for the 2026-2027 FIRST® Tech Challenge.
  */
 
 @TeleOp(name = "New Test Robot Teleop", group = "starterBot")
@@ -24,32 +24,31 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
     private DcMotor leftBackDrive = null;
     private DcMotor rightFrontDrive = null;
     private DcMotor rightBackDrive = null;
-    private DcMotorEx leftLauncher = null;
-    private DcMotorEx rightLauncher = null;
+    private DcMotorEx pollenLauncherMotor = null;
+    private DcMotorEx nectarLauncherMotor = null;
     private DcMotor intake = null;
-    private CRServo windmillServo = null;
-    private Servo gateServo = null;
+    private CRServo pollenLauncherServo = null;
+    private Servo nectarLauncherServo = null;
     private Servo flowerServo = null;
 
-    // Gate toggle state tracking (Button A)
-    private boolean isGateRight = false;
+    // Nectar gate toggle state tracking (Button A)
+    private boolean isNectarUp = false;
     private boolean lastButtonA = false;
 
-    // Windmill servo toggle state tracking (Button X)
-    private boolean isWindmillRunning = false;
+    // Pollen launcher servo toggle state tracking (Button X)
+    private boolean isPollenRunning = false;
     private boolean lastButtonX = false;
 
     /*
      * These variables are used to control the velocity of the two launcher motors.
      */
-    public final int LAUNCHER_TARGET_VELOCITY = 2500; // 3000 RPM
-
-    public final int LAUNCHER_TARGET_VELOCITY_POLLEN = 1800; // 3000 RPM
+    public final int LAUNCHER_TARGET_VELOCITY = 1900; // 3000 RPM
+    public final int LAUNCHER_TARGET_VELOCITY_POLLEN = 1875; // 3000 RPM
     public final int LAUNCHER_MIN_VELOCITY = 1250;    // 3000 RPM
 
-    // Gate positional servo constants (0.0 = left, 0.3 = right)
-    public static final double GATE_LEFT_POSITION = 0.0;
-    public static final double GATE_RIGHT_POSITION = 0.3;
+    // Nectar launcher positional servo constants (0.0 = down, 0.3 = up)
+    public static final double NECTAR_DOWN_POSITION = 0.0;
+    public static final double NECTAR_UP_POSITION = 0.8;
 
     double leftFrontPower;
     double rightFrontPower;
@@ -58,7 +57,7 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
 
     // Create a variable to set to the intake.
     double intakePower;
-    double windmillPower = 0.0;
+    double pollenPower = 0.0;
 
     @Override
     public void init() {
@@ -67,10 +66,10 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
         leftBackDrive = hardwareMap.get(DcMotor.class, "left_back_drive");
         rightBackDrive = hardwareMap.get(DcMotor.class, "right_back_drive");
         intake = hardwareMap.get(DcMotor.class, "intake");
-        leftLauncher = hardwareMap.get(DcMotorEx.class, "left_launcher");
-        rightLauncher = hardwareMap.get(DcMotorEx.class, "right_launcher");
-        windmillServo = hardwareMap.get(CRServo.class, "LeftLauncher");
-        gateServo = hardwareMap.get(Servo.class, "gateServo");
+        pollenLauncherMotor = hardwareMap.get(DcMotorEx.class, "pollen_motor");
+        nectarLauncherMotor = hardwareMap.get(DcMotorEx.class, "nectar_motor");
+        pollenLauncherServo = hardwareMap.get(CRServo.class, "pollen_servo");
+        nectarLauncherServo = hardwareMap.get(Servo.class, "nectar_servo");
 
         leftFrontDrive.setDirection(DcMotor.Direction.REVERSE);
         rightFrontDrive.setDirection(DcMotor.Direction.FORWARD);
@@ -83,28 +82,28 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
         rightBackDrive.setZeroPowerBehavior(BRAKE);
         intake.setZeroPowerBehavior(BRAKE);
 
-        // Configure left and right launchers
-        leftLauncher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        rightLauncher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        // Configure pollen and nectar launcher motors
+        pollenLauncherMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        nectarLauncherMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        leftLauncher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
-        rightLauncher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
+        pollenLauncherMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
+        nectarLauncherMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
 
-        rightLauncher.setDirection(DcMotorSimple.Direction.REVERSE);
-        windmillServo.setDirection(DcMotorSimple.Direction.REVERSE);
+        nectarLauncherMotor.setDirection(DcMotorSimple.Direction.REVERSE);
+        pollenLauncherServo.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        // Set initial gate servo position to 0 degrees (left)
-        gateServo.setPosition(GATE_LEFT_POSITION);
-        isGateRight = false;
+        // Set initial nectar launcher servo position to down
+        nectarLauncherServo.setPosition(NECTAR_DOWN_POSITION);
+        isNectarUp = false;
         lastButtonA = false;
 
-        // Set initial windmill servo state to stopped
-        isWindmillRunning = false;
+        // Set initial pollen launcher servo state to stopped
+        isPollenRunning = false;
         lastButtonX = false;
-        windmillPower = 0.0;
+        pollenPower = 0.0;
 
-        telemetry.addData("LeftLauncher", "Initialized: (%.2f)", windmillServo.getPower());
-        telemetry.addData("GateServo", "Initialized: (%.2f)", gateServo.getPosition());
+        telemetry.addData("PollenLauncherServo", "Initialized power: (%.2f)", pollenLauncherServo.getPower());
+        telemetry.addData("NectarLauncherServo", "Initialized position: (%.2f)", nectarLauncherServo.getPosition());
         telemetry.addData("Status", "Initialized");
     }
 
@@ -116,23 +115,23 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
 
         launch();
 
-        // Single Button A Toggle: Press once -> GATE_RIGHT_POSITION, Press again -> GATE_LEFT_POSITION
+        // Single Button A Toggle: Press once -> NECTAR_UP_POSITION, Press again -> NECTAR_DOWN_POSITION
         if (gamepad1.a && !lastButtonA) {
-            isGateRight = !isGateRight;
-            if (isGateRight) {
-                gateServo.setPosition(GATE_RIGHT_POSITION);
+            isNectarUp = !isNectarUp;
+            if (isNectarUp) {
+                nectarLauncherServo.setPosition(NECTAR_UP_POSITION);
             } else {
-                gateServo.setPosition(GATE_LEFT_POSITION);
+                nectarLauncherServo.setPosition(NECTAR_DOWN_POSITION);
             }
         }
         lastButtonA = gamepad1.a;
 
         intake.setPower(intakePower);
 
-        telemetry.addData("Left Launcher speed", leftLauncher.getVelocity());
-        telemetry.addData("Right Launcher speed", rightLauncher.getVelocity());
-        telemetry.addData("Gate Servo position", gateServo.getPosition());
-        telemetry.addData("Windmill Servo power", windmillPower);
+        telemetry.addData("Pollen Launcher Motor speed", pollenLauncherMotor.getVelocity());
+        telemetry.addData("Nectar Launcher Motor speed", nectarLauncherMotor.getVelocity());
+        telemetry.addData("Nectar Launcher Servo position", nectarLauncherServo.getPosition());
+        telemetry.addData("Pollen Launcher Servo power", pollenPower);
         telemetry.addData("intakePower", intakePower);
         telemetry.addData("Motors", "left (%.2f), right (%.2f)", leftFrontPower, rightFrontPower);
         telemetry.addData("Triggers", "left (%.2f), right (%.2f)", gamepad1.left_trigger, gamepad1.right_trigger);
@@ -164,23 +163,23 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
 
     void launch() {
         if (gamepad1.right_bumper) {
-            leftLauncher.setVelocity(LAUNCHER_TARGET_VELOCITY_POLLEN);
-            rightLauncher.setVelocity(LAUNCHER_TARGET_VELOCITY);
+            pollenLauncherMotor.setVelocity(LAUNCHER_TARGET_VELOCITY_POLLEN);
+            nectarLauncherMotor.setVelocity(LAUNCHER_TARGET_VELOCITY);
         } else {
-            leftLauncher.setVelocity(0);
-            rightLauncher.setVelocity(0);
+            pollenLauncherMotor.setVelocity(0);
+            nectarLauncherMotor.setVelocity(0);
         }
 
         // Single Button X Toggle: Press once -> Power 1.0 (ON), Press again -> Power 0.0 (OFF)
         if (gamepad1.x && !lastButtonX) {
-            isWindmillRunning = !isWindmillRunning;
-            windmillPower = isWindmillRunning ? 1.0 : 0.0;
+            isPollenRunning = !isPollenRunning;
+            pollenPower = isPollenRunning ? 1.0 : 0.0;
         }
         lastButtonX = gamepad1.x;
 
-        windmillServo.setPower(windmillPower);
+        pollenLauncherServo.setPower(pollenPower);
 
-        if (gamepad1.right_bumper && leftLauncher.getVelocity() > LAUNCHER_MIN_VELOCITY && rightLauncher.getVelocity() > LAUNCHER_MIN_VELOCITY) {
+        if (gamepad1.right_bumper && pollenLauncherMotor.getVelocity() > LAUNCHER_MIN_VELOCITY && nectarLauncherMotor.getVelocity() > LAUNCHER_MIN_VELOCITY) {
             intakePower += 0.5;
         }
     }
