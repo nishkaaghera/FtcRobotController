@@ -19,8 +19,8 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.robotcore.external.navigation.YawPitchRollAngles;
 
 /*
- * This OpMode illustrates driving an autonomous path based on Gyro (IMU) heading and encoder counts.
- * All parameters are read dynamically from blackboard (configured in RobotConfigOpMode).
+ * This OpMode illustrates driving an autonomous path for Auto B based on Gyro (IMU) heading and encoder counts.
+ * Parameters are read dynamically from blackboard (configured in RobotConfigOpMode).
  */
 
 @Autonomous(name = "Robot: New Auto B", group = "starterBot")
@@ -39,7 +39,7 @@ public class NewAutoB extends LinearOpMode {
     private Servo flowerServo = null;
     private double headingError = 0;
 
-    // Configurable values (loaded from blackboard or defaults)
+    // Configurable values for Auto B (loaded from blackboard or defaults)
     private int pollenTargetVelocity;
     private int pollenMinVelocity;
     private double pollenTargetPower;
@@ -50,11 +50,13 @@ public class NewAutoB extends LinearOpMode {
     private double autoPDriveGain;
     private double autoPTurnGain;
 
-    private double autoStage1TurnLeftConfig;
-    private double autoStage1HoldTimeConfig;
-    private double autoStage1DriveStraightConfig;
-    private double autoStage2TurnLeftConfig;
-    private double autoStage2DriveStraightConfig;
+    // Auto B Stage Configuration Variables
+    private double autoBStage1DriveStraightConfig;
+    private double autoBStage1HeadingConfig;
+    private double autoBStage2TurnLeftConfig;
+    private double autoBStage2HoldTimeConfig;
+    private double autoBStage3DriveStraightConfig;
+    private double autoBStage3HeadingConfig;
 
     public static final double POLLEN_MIN_POWER = 0.0;
 
@@ -78,8 +80,9 @@ public class NewAutoB extends LinearOpMode {
     public void runOpMode() {
 
         sleep(10000);
+
         // Read configuration parameters safely from blackboard (or fallback defaults)
-        pollenTargetVelocity = getBlackboardInt(RobotConfigOpMode.KEY_AUTO_POLLEN_TARGET_VELOCITY, 1875);
+        pollenTargetVelocity = getBlackboardInt(RobotConfigOpMode.KEY_AUTO_POLLEN_TARGET_VELOCITY, 1900);
         pollenMinVelocity = getBlackboardInt(RobotConfigOpMode.KEY_AUTO_POLLEN_MIN_VELOCITY, 500);
         pollenTargetPower = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_POLLEN_TARGET_SERVO_POWER, 0.5);
         flywheelWarmupMs = getBlackboardInt(RobotConfigOpMode.KEY_AUTO_FLYWHEEL_WARMUP_MS, 2000);
@@ -89,14 +92,13 @@ public class NewAutoB extends LinearOpMode {
         autoPDriveGain = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_P_DRIVE_GAIN, 0.03);
         autoPTurnGain = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_P_TURN_GAIN, 0.02);
 
-        autoStage1TurnLeftConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_TURN_LEFT, 30.0);
-        autoStage1HoldTimeConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_HOLD_TIME, 0.5);
-        autoStage1DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_DRIVE_STRAIGHT, -85.0);
-        autoStage2TurnLeftConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE2_TURN_LEFT, 0.0);
-
-
-        autoStage2TurnLeftConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE2_TURN_LEFT, 0.0);
-        autoStage2DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE2_DRIVE_STRAIGHT, -53.0);
+        // Read Auto B Stage Configurations
+        autoBStage1DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_B_STAGE1_DRIVE_STRAIGHT, -15.0);
+        autoBStage1HeadingConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_B_STAGE1_HEADING, 0.0);
+        autoBStage2TurnLeftConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_B_STAGE2_TURN_LEFT, -90.0);
+        autoBStage2HoldTimeConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_B_STAGE2_HOLD_TIME, 0.5);
+        autoBStage3DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_B_STAGE3_DRIVE_STRAIGHT, -60.0);
+        autoBStage3HeadingConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_B_STAGE3_HEADING, -90.0);
 
         // Initialize drive system variables
         leftFrontDrive = hardwareMap.get(DcMotor.class, "left_front_drive");
@@ -152,23 +154,15 @@ public class NewAutoB extends LinearOpMode {
         pollenLauncherServo.setPower(pollenTargetPower);
         launch(launchDurationSec); // feed for launch duration
 
-        //autoStage2DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE2_DRIVE_STRAIGHT, -15.0);
-        //autoStage1DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_DRIVE_STRAIGHT, -15.0);
-        //autoStage1TurnLeftConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_TURN_LEFT, -90.0);
-        //autoStage1HoldTimeConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_HOLD_TIME, 0.5);
+        // Stage 1: drive straight
+        driveStraight(autoDriveSpeed, autoBStage1DriveStraightConfig, autoBStage1HeadingConfig);
 
-        driveStraight(autoDriveSpeed, -15.0, 0.0);
+        // Stage 2: Turn Left / Angle
+        turnToHeading(autoTurnSpeed, autoBStage2TurnLeftConfig);
+        holdHeading(autoTurnSpeed, autoBStage2TurnLeftConfig, autoBStage2HoldTimeConfig);
 
-        // Step 1: Stage 1 Turn Left & Drive
-        turnToHeading(autoTurnSpeed, -90.0);
-        holdHeading(autoTurnSpeed, -90.0, 0.5);
-
-        driveStraight(autoDriveSpeed, -60.0, -90.0);
-
-        // Step 2: Stage 2 Turn Left & Drive
-        //turnToHeading(autoTurnSpeed, autoStage2TurnLeftConfig);
-        //holdHeading(autoTurnSpeed, autoStage2TurnLeftConfig, autoStage1HoldTimeConfig);
-        //driveStraight(autoDriveSpeed, autoStage2DriveStraightConfig, autoStage2TurnLeftConfig);
+        // Stage 3: Drive forward to the parking spot
+        driveStraight(autoDriveSpeed, autoBStage3DriveStraightConfig, autoBStage3HeadingConfig);
 
         telemetry.addData("Path", "Complete");
         telemetry.update();

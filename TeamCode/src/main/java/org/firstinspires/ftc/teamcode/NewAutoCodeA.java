@@ -78,7 +78,7 @@ public class NewAutoCodeA extends LinearOpMode {
     public void runOpMode() {
 
         // Read configuration parameters safely from blackboard (or fallback defaults)
-        pollenTargetVelocity = getBlackboardInt(RobotConfigOpMode.KEY_AUTO_POLLEN_TARGET_VELOCITY, 1875);
+        pollenTargetVelocity = getBlackboardInt(RobotConfigOpMode.KEY_AUTO_POLLEN_TARGET_VELOCITY, 1900);
         pollenMinVelocity = getBlackboardInt(RobotConfigOpMode.KEY_AUTO_POLLEN_MIN_VELOCITY, 500);
         pollenTargetPower = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_POLLEN_TARGET_SERVO_POWER, 0.5);
         flywheelWarmupMs = getBlackboardInt(RobotConfigOpMode.KEY_AUTO_FLYWHEEL_WARMUP_MS, 2000);
@@ -88,11 +88,11 @@ public class NewAutoCodeA extends LinearOpMode {
         autoPDriveGain = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_P_DRIVE_GAIN, 0.03);
         autoPTurnGain = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_P_TURN_GAIN, 0.02);
 
-        autoStage1TurnLeftConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_TURN_LEFT, 30.0);
+        autoStage1TurnLeftConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_TURN_LEFT, 35.0);
         autoStage1HoldTimeConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_HOLD_TIME, 0.5);
-        autoStage1DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_DRIVE_STRAIGHT, -85.0);
+        autoStage1DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_DRIVE_STRAIGHT, -80.0);
         autoStage2TurnLeftConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE2_TURN_LEFT, 0.0);
-        autoStage2DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE2_DRIVE_STRAIGHT, -15.0);
+        autoStage2DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE2_DRIVE_STRAIGHT, -27.0);
 
         // Initialize drive system variables
         leftFrontDrive = hardwareMap.get(DcMotor.class, "left_front_drive");

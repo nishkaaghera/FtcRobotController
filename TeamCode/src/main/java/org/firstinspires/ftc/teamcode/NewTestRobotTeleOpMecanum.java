@@ -55,8 +55,8 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
     public static final double DEFAULT_TELEOP_POLLEN_POWER = 1.0;
     public static final double DEFAULT_TELEOP_INTAKE_BOOST = 0.5;
     public static final int DEFAULT_LAUNCHER_MIN_VELOCITY = 1250;
-    public static final int DEFAULT_LAUNCHER_TARGET_VELOCITY_POLLEN = 1875;
-    public static final int DEFAULT_LAUNCHER_TARGET_VELOCITY = 1900;
+    public static final int DEFAULT_LAUNCHER_TARGET_VELOCITY_POLLEN = 1900;
+    public static final int DEFAULT_LAUNCHER_TARGET_VELOCITY = 1975;
 
     double leftFrontPower;
     double rightFrontPower;
@@ -109,9 +109,9 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
         nectarLauncherMotor.setDirection(DcMotorSimple.Direction.REVERSE);
         pollenLauncherServo.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        // Set initial nectar launcher servo position to down
-        nectarLauncherServo.setPosition(nectarDownPosition);
-        isNectarUp = false;
+        // Set initial nectar launcher servo position to up
+        nectarLauncherServo.setPosition(nectarUpPosition);
+        isNectarUp = true;
         lastButtonA = false;
 
         // Set initial pollen launcher servo state to stopped
@@ -133,12 +133,20 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
         launch();
 
         // Single Button A Toggle: Press once -> nectarUpPosition, Press again -> nectarDownPosition
+        // Restricting: nectarLauncherServo CANNOT be set to nectarDownPosition if nectarLauncherMotor is off!
         if (gamepad1.a && !lastButtonA) {
-            isNectarUp = !isNectarUp;
-            if (isNectarUp) {
+            if (!isNectarUp) {
+                // Currently down, moving back to UP is always allowed
+                isNectarUp = true;
                 nectarLauncherServo.setPosition(nectarUpPosition);
             } else {
-                nectarLauncherServo.setPosition(nectarDownPosition);
+                // Currently UP, ONLY allow lowering to DOWN position if nectarLauncherMotor is running!
+                if (gamepad1.right_bumper || nectarLauncherMotor.getVelocity() > 0) {
+                    isNectarUp = false;
+                    nectarLauncherServo.setPosition(nectarDownPosition);
+                } else {
+                    telemetry.addData("Nectar Safety", "Cannot lower Nectar Servo while Nectar Motor is OFF");
+                }
             }
         }
         lastButtonA = gamepad1.a;
@@ -201,12 +209,32 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
         } else {
             pollenLauncherMotor.setVelocity(0);
             nectarLauncherMotor.setVelocity(0);
+
+            // Safety Reset 1: If PollenLauncherMotor is off (velocity 0), stop PollenLauncherServo and reset state
+            pollenPower = 0.0;
+            isPollenRunning = false;
+
+            // Safety Reset 2: If NectarLauncherMotor is off (velocity 0), set NectarLauncherServo to upPosition
+            nectarLauncherServo.setPosition(nectarUpPosition);
+            isNectarUp = true;
         }
 
         // Single Button X Toggle: Press once -> Power teleOpPollenPower (ON), Press again -> Power 0.0 (OFF)
+        // Restricting: pollenLauncherServo CANNOT be set to teleOpPollenPower if pollenLauncherMotor is off!
         if (gamepad1.x && !lastButtonX) {
-            isPollenRunning = !isPollenRunning;
-            pollenPower = isPollenRunning ? teleOpPollenPower : 0.0;
+            if (isPollenRunning) {
+                // Currently running, turning OFF is always allowed
+                isPollenRunning = false;
+                pollenPower = 0.0;
+            } else {
+                // Currently OFF, ONLY allow turning ON if pollenLauncherMotor is running!
+                if (gamepad1.right_bumper || pollenLauncherMotor.getVelocity() > 0) {
+                    isPollenRunning = true;
+                    pollenPower = teleOpPollenPower;
+                } else {
+                    telemetry.addData("Pollen Safety", "Cannot start Pollen Servo while Pollen Motor is OFF");
+                }
+            }
         }
         lastButtonX = gamepad1.x;
 

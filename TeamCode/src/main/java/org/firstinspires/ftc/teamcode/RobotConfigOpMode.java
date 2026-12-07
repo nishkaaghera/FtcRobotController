@@ -5,13 +5,13 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
 /*
  * Configuration OpMode to dynamically adjust and store all parameters in the FTC Blackboard.
- * Values edited here will be read and used by NewAutoCodeA and NewTestRobotTeleOpMecanum.
+ * Values edited here will be read and used by NewAutoCodeA, NewAutoB, and NewTestRobotTeleOpMecanum.
  */
 
 @TeleOp(name = "Robot Configuration", group = "starterBot")
 public class RobotConfigOpMode extends OpMode {
 
-    // Config Keys for NewAutoCodeA (Autonomous)
+    // Config Keys for NewAutoCodeA (Autonomous A)
     public static final String KEY_AUTO_POLLEN_TARGET_VELOCITY = "AUTO_POLLEN_TARGET_VELOCITY";
     public static final String KEY_AUTO_POLLEN_MIN_VELOCITY = "AUTO_POLLEN_MIN_VELOCITY";
     public static final String KEY_AUTO_POLLEN_TARGET_SERVO_POWER = "AUTO_POLLEN_TARGET_SERVO_POWER";
@@ -26,6 +26,14 @@ public class RobotConfigOpMode extends OpMode {
     public static final String KEY_AUTO_STAGE1_DRIVE_STRAIGHT = "AutoStage1DriveStraightConfig";
     public static final String KEY_AUTO_STAGE2_TURN_LEFT = "AutoStage2TurnLeftConfig";
     public static final String KEY_AUTO_STAGE2_DRIVE_STRAIGHT = "AutoStage2DriveStraightConfig";
+
+    // Config Keys for NewAutoB (Autonomous B)
+    public static final String KEY_AUTO_B_STAGE1_DRIVE_STRAIGHT = "AUTO_B_STAGE1_DRIVE_STRAIGHT";
+    public static final String KEY_AUTO_B_STAGE1_HEADING = "AUTO_B_STAGE1_HEADING";
+    public static final String KEY_AUTO_B_STAGE2_TURN_LEFT = "AUTO_B_STAGE2_TURN_LEFT";
+    public static final String KEY_AUTO_B_STAGE2_HOLD_TIME = "AUTO_B_STAGE2_HOLD_TIME";
+    public static final String KEY_AUTO_B_STAGE3_DRIVE_STRAIGHT = "AUTO_B_STAGE3_DRIVE_STRAIGHT";
+    public static final String KEY_AUTO_B_STAGE3_HEADING = "AUTO_B_STAGE3_HEADING";
 
     // Config Keys for NewTestRobotTeleOpMecanum (TeleOp)
     public static final String KEY_TELEOP_NECTAR_DOWN_POSITION = "TELEOP_NECTAR_DOWN_POSITION";
@@ -52,6 +60,12 @@ public class RobotConfigOpMode extends OpMode {
             KEY_AUTO_STAGE1_DRIVE_STRAIGHT,
             KEY_AUTO_STAGE2_TURN_LEFT,
             KEY_AUTO_STAGE2_DRIVE_STRAIGHT,
+            KEY_AUTO_B_STAGE1_DRIVE_STRAIGHT,
+            KEY_AUTO_B_STAGE1_HEADING,
+            KEY_AUTO_B_STAGE2_TURN_LEFT,
+            KEY_AUTO_B_STAGE2_HOLD_TIME,
+            KEY_AUTO_B_STAGE3_DRIVE_STRAIGHT,
+            KEY_AUTO_B_STAGE3_HEADING,
             KEY_TELEOP_NECTAR_DOWN_POSITION,
             KEY_TELEOP_NECTAR_UP_POSITION,
             KEY_TELEOP_POLLEN_POWER,
@@ -90,6 +104,13 @@ public class RobotConfigOpMode extends OpMode {
         getOrPut(KEY_AUTO_STAGE1_DRIVE_STRAIGHT, -85.0);
         getOrPut(KEY_AUTO_STAGE2_TURN_LEFT, 0.0);
         getOrPut(KEY_AUTO_STAGE2_DRIVE_STRAIGHT, -15.0);
+
+        getOrPut(KEY_AUTO_B_STAGE1_DRIVE_STRAIGHT, -15.0);
+        getOrPut(KEY_AUTO_B_STAGE1_HEADING, 0.0);
+        getOrPut(KEY_AUTO_B_STAGE2_TURN_LEFT, -90.0);
+        getOrPut(KEY_AUTO_B_STAGE2_HOLD_TIME, 0.5);
+        getOrPut(KEY_AUTO_B_STAGE3_DRIVE_STRAIGHT, -60.0);
+        getOrPut(KEY_AUTO_B_STAGE3_HEADING, -90.0);
 
         getOrPut(KEY_TELEOP_NECTAR_DOWN_POSITION, 0.0);
         getOrPut(KEY_TELEOP_NECTAR_UP_POSITION, 0.3);
@@ -158,7 +179,7 @@ public class RobotConfigOpMode extends OpMode {
                 step = 0.005;
             } else if (key.contains("POSITION") || key.contains("POWER") || key.contains("TIME") || key.contains("SPEED") || key.contains("BOOST") || key.contains("SEC")) {
                 step = 0.01;
-            } else if (key.contains("Turn") || key.contains("Drive")) {
+            } else if (key.contains("Turn") || key.contains("Drive") || key.contains("HEADING")) {
                 step = 1.0;
             }
             double updated = Math.round((current + (dir * step)) * 1000.0) / 1000.0;
