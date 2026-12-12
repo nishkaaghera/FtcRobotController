@@ -30,7 +30,8 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
     private DcMotor intake = null;
     private CRServo pollenLauncherServo = null;
     private Servo nectarLauncherServo = null;
-    private Servo flowerServo = null;
+    private Servo flowerLeftServo = null;
+    private Servo flowerRightServo = null;
 
     // Nectar gate toggle state tracking (Button A)
     private boolean isNectarUp = false;
@@ -39,6 +40,10 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
     // Pollen launcher servo toggle state tracking (Button X)
     private boolean isPollenRunning = false;
     private boolean lastButtonX = false;
+
+    // Flower servos toggle state tracking (Button B)
+    private boolean isFlowerExtended = false;
+    private boolean lastButtonB = false;
 
     // Configurable parameters (loaded from blackboard or fallback defaults)
     private double nectarDownPosition;
@@ -49,6 +54,12 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
     private int launcherTargetVelocityPollen;
     private int launcherTargetVelocity;
 
+    // Flower servos configurable positions
+    private double flowerLeftStartPos;
+    private double flowerLeftEndPos;
+    private double flowerRightStartPos;
+    private double flowerRightEndPos;
+
     // Fallback constants
     public static final double DEFAULT_NECTAR_DOWN_POSITION = 0.0;
     public static final double DEFAULT_NECTAR_UP_POSITION = 0.3;
@@ -57,6 +68,11 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
     public static final int DEFAULT_LAUNCHER_MIN_VELOCITY = 1250;
     public static final int DEFAULT_LAUNCHER_TARGET_VELOCITY_POLLEN = 1900;
     public static final int DEFAULT_LAUNCHER_TARGET_VELOCITY = 1975;
+
+    public static final double DEFAULT_FLOWER_LEFT_START_POS = 0.0;
+    public static final double DEFAULT_FLOWER_LEFT_END_POS = 0.5;
+    public static final double DEFAULT_FLOWER_RIGHT_START_POS = 0.0;
+    public static final double DEFAULT_FLOWER_RIGHT_END_POS = 0.5;
 
     double leftFrontPower;
     double rightFrontPower;
@@ -78,6 +94,12 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
         launcherTargetVelocityPollen = getBlackboardInt(RobotConfigOpMode.KEY_TELEOP_TARGET_VELOCITY_POLLEN, DEFAULT_LAUNCHER_TARGET_VELOCITY_POLLEN);
         launcherTargetVelocity = getBlackboardInt(RobotConfigOpMode.KEY_TELEOP_TARGET_VELOCITY_NECTAR, DEFAULT_LAUNCHER_TARGET_VELOCITY);
 
+        // Load Flower Servos configuration positions from blackboard
+        flowerLeftStartPos = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_FLOWER_LEFT_START_POS, DEFAULT_FLOWER_LEFT_START_POS);
+        flowerLeftEndPos = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_FLOWER_LEFT_END_POS, DEFAULT_FLOWER_LEFT_END_POS);
+        flowerRightStartPos = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_FLOWER_RIGHT_START_POS, DEFAULT_FLOWER_RIGHT_START_POS);
+        flowerRightEndPos = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_FLOWER_RIGHT_END_POS, DEFAULT_FLOWER_RIGHT_END_POS);
+
         leftFrontDrive = hardwareMap.get(DcMotor.class, "left_front_drive");
         rightFrontDrive = hardwareMap.get(DcMotor.class, "right_front_drive");
         leftBackDrive = hardwareMap.get(DcMotor.class, "left_back_drive");
@@ -87,6 +109,9 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
         nectarLauncherMotor = hardwareMap.get(DcMotorEx.class, "nectar_motor");
         pollenLauncherServo = hardwareMap.get(CRServo.class, "pollen_servo");
         nectarLauncherServo = hardwareMap.get(Servo.class, "nectar_servo");
+
+        flowerLeftServo = hardwareMap.get(Servo.class, "flower_left_servo");
+        flowerRightServo = hardwareMap.get(Servo.class, "flower_right_servo");
 
         leftFrontDrive.setDirection(DcMotor.Direction.REVERSE);
         rightFrontDrive.setDirection(DcMotor.Direction.FORWARD);
@@ -119,8 +144,16 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
         lastButtonX = false;
         pollenPower = 0.0;
 
+        // Set initial flower servos positions to start positions
+        flowerLeftServo.setPosition(flowerLeftStartPos);
+        flowerRightServo.setPosition(flowerRightStartPos);
+        isFlowerExtended = false;
+        lastButtonB = false;
+
         telemetry.addData("PollenLauncherServo", "Initialized power: (%.2f)", pollenLauncherServo.getPower());
         telemetry.addData("NectarLauncherServo", "Initialized position: (%.2f)", nectarLauncherServo.getPosition());
+        telemetry.addData("FlowerLeftServo", "Initialized position: (%.2f)", flowerLeftServo.getPosition());
+        telemetry.addData("FlowerRightServo", "Initialized position: (%.2f)", flowerRightServo.getPosition());
         telemetry.addData("Status", "Initialized");
     }
 
@@ -151,11 +184,26 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
         }
         lastButtonA = gamepad1.a;
 
+        // Single Button B Toggle for Flower Servos: Press once -> End Position, Press again -> Start Position
+        if (gamepad1.b && !lastButtonB) {
+            isFlowerExtended = !isFlowerExtended;
+            if (isFlowerExtended) {
+                flowerLeftServo.setPosition(flowerLeftEndPos);
+                flowerRightServo.setPosition(flowerRightEndPos);
+            } else {
+                flowerLeftServo.setPosition(flowerLeftStartPos);
+                flowerRightServo.setPosition(flowerRightStartPos);
+            }
+        }
+        lastButtonB = gamepad1.b;
+
         intake.setPower(intakePower);
 
         telemetry.addData("Pollen Launcher Motor speed", pollenLauncherMotor.getVelocity());
         telemetry.addData("Nectar Launcher Motor speed", nectarLauncherMotor.getVelocity());
         telemetry.addData("Nectar Launcher Servo position", nectarLauncherServo.getPosition());
+        telemetry.addData("Flower Left Servo position", flowerLeftServo.getPosition());
+        telemetry.addData("Flower Right Servo position", flowerRightServo.getPosition());
         telemetry.addData("Pollen Launcher Servo power", pollenPower);
         telemetry.addData("intakePower", intakePower);
         telemetry.addData("Motors", "left (%.2f), right (%.2f)", leftFrontPower, rightFrontPower);

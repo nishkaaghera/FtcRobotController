@@ -44,6 +44,12 @@ public class RobotConfigOpMode extends OpMode {
     public static final String KEY_TELEOP_TARGET_VELOCITY_POLLEN = "TELEOP_TARGET_VELOCITY_POLLEN";
     public static final String KEY_TELEOP_TARGET_VELOCITY_NECTAR = "TELEOP_TARGET_VELOCITY_NECTAR";
 
+    // Config Keys for Flower Servos
+    public static final String KEY_TELEOP_FLOWER_LEFT_START_POS = "TELEOP_FLOWER_LEFT_START_POS";
+    public static final String KEY_TELEOP_FLOWER_LEFT_END_POS = "TELEOP_FLOWER_LEFT_END_POS";
+    public static final String KEY_TELEOP_FLOWER_RIGHT_START_POS = "TELEOP_FLOWER_RIGHT_START_POS";
+    public static final String KEY_TELEOP_FLOWER_RIGHT_END_POS = "TELEOP_FLOWER_RIGHT_END_POS";
+
     // Ordered Key List for Navigation
     private final String[] keys = {
             KEY_AUTO_POLLEN_TARGET_VELOCITY,
@@ -72,7 +78,11 @@ public class RobotConfigOpMode extends OpMode {
             KEY_TELEOP_INTAKE_BOOST,
             KEY_TELEOP_LAUNCHER_MIN_VELOCITY,
             KEY_TELEOP_TARGET_VELOCITY_POLLEN,
-            KEY_TELEOP_TARGET_VELOCITY_NECTAR
+            KEY_TELEOP_TARGET_VELOCITY_NECTAR,
+            KEY_TELEOP_FLOWER_LEFT_START_POS,
+            KEY_TELEOP_FLOWER_LEFT_END_POS,
+            KEY_TELEOP_FLOWER_RIGHT_START_POS,
+            KEY_TELEOP_FLOWER_RIGHT_END_POS
     };
 
     private int selectedIndex = 0;
@@ -119,6 +129,11 @@ public class RobotConfigOpMode extends OpMode {
         getOrPut(KEY_TELEOP_LAUNCHER_MIN_VELOCITY, 1250);
         getOrPut(KEY_TELEOP_TARGET_VELOCITY_POLLEN, 1875);
         getOrPut(KEY_TELEOP_TARGET_VELOCITY_NECTAR, 1900);
+
+        getOrPut(KEY_TELEOP_FLOWER_LEFT_START_POS, 0.0);
+        getOrPut(KEY_TELEOP_FLOWER_LEFT_END_POS, 0.5);
+        getOrPut(KEY_TELEOP_FLOWER_RIGHT_START_POS, 0.0);
+        getOrPut(KEY_TELEOP_FLOWER_RIGHT_END_POS, 0.5);
     }
 
     private Object getOrPut(String key, Object defaultValue) {
@@ -177,7 +192,7 @@ public class RobotConfigOpMode extends OpMode {
             double step = 0.05;
             if (key.contains("GAIN")) {
                 step = 0.005;
-            } else if (key.contains("POSITION") || key.contains("POWER") || key.contains("TIME") || key.contains("SPEED") || key.contains("BOOST") || key.contains("SEC")) {
+            } else if (key.contains("POSITION") || key.contains("POS") || key.contains("POWER") || key.contains("TIME") || key.contains("SPEED") || key.contains("BOOST") || key.contains("SEC")) {
                 step = 0.01;
             } else if (key.contains("Turn") || key.contains("Drive") || key.contains("HEADING")) {
                 step = 1.0;
