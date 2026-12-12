@@ -2,6 +2,9 @@ package org.firstinspires.ftc.teamcode;
 
 import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
 
+import static org.firstinspires.ftc.teamcode.NewTestRobotTeleOpMecanum.DEFAULT_FLOWER_LEFT_END_POS;
+import static org.firstinspires.ftc.teamcode.NewTestRobotTeleOpMecanum.DEFAULT_FLOWER_LEFT_START_POS;
+
 import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -31,6 +34,7 @@ public class NewAutoCodeA extends LinearOpMode {
     private DcMotor leftBackDrive = null;
     private DcMotor rightFrontDrive = null;
     private DcMotor rightBackDrive = null;
+    private Servo flowerLeftServo = null;
     private IMU imu = null; // Control/Expansion Hub IMU
     private DcMotorEx pollenLauncherMotor = null;
     private DcMotorEx nectarLauncherMotor = null;
@@ -49,6 +53,11 @@ public class NewAutoCodeA extends LinearOpMode {
     private double autoTurnSpeed;
     private double autoPDriveGain;
     private double autoPTurnGain;
+    private double flowerLeftStartPos;
+    private double flowerLeftEndPos;
+    private Servo flowerRightServo = null;
+    private double flowerRightStartPos;
+    private double flowerRightEndPos;
 
     private double autoStage1TurnLeftConfig;
     private double autoStage1HoldTimeConfig;
@@ -71,7 +80,10 @@ public class NewAutoCodeA extends LinearOpMode {
     static final double WHEEL_DIAMETER_INCHES = 4.9;  // Wheel circumference
     static final double COUNTS_PER_INCH = (COUNTS_PER_MOTOR_REV * DRIVE_GEAR_REDUCTION) /
             (WHEEL_DIAMETER_INCHES * Math.PI);
-
+    public static final double DEFAULT_FLOWER_LEFT_START_POS = 0.31;
+    public static final double DEFAULT_FLOWER_LEFT_END_POS = 0.0;
+    public static final double DEFAULT_FLOWER_RIGHT_START_POS = 0.31;
+    public static final double DEFAULT_FLOWER_RIGHT_END_POS = 0.0;
     static final double HEADING_THRESHOLD = 1.0;
 
     @Override
@@ -93,7 +105,8 @@ public class NewAutoCodeA extends LinearOpMode {
         autoStage1DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE1_DRIVE_STRAIGHT, -80.0);
         autoStage2TurnLeftConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE2_TURN_LEFT, 0.0);
         autoStage2DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_STAGE2_DRIVE_STRAIGHT, -27.0);
-
+        flowerLeftStartPos = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_FLOWER_LEFT_START_POS, DEFAULT_FLOWER_LEFT_START_POS);
+        flowerLeftEndPos = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_FLOWER_LEFT_END_POS, DEFAULT_FLOWER_LEFT_END_POS);
         // Initialize drive system variables
         leftFrontDrive = hardwareMap.get(DcMotor.class, "left_front_drive");
         leftBackDrive = hardwareMap.get(DcMotor.class, "left_back_drive");
@@ -101,6 +114,8 @@ public class NewAutoCodeA extends LinearOpMode {
         rightBackDrive = hardwareMap.get(DcMotor.class, "right_back_drive");
         pollenLauncherMotor = hardwareMap.get(DcMotorEx.class, "pollen_motor");
         pollenLauncherServo = hardwareMap.get(CRServo.class, "pollen_servo");
+        flowerLeftServo = hardwareMap.get(Servo.class, "flower_left_servo");
+        flowerRightServo = hardwareMap.get(Servo.class, "flower_right_servo");
 
         leftFrontDrive.setDirection(DcMotor.Direction.REVERSE);
         rightFrontDrive.setDirection(DcMotor.Direction.FORWARD);
@@ -125,15 +140,22 @@ public class NewAutoCodeA extends LinearOpMode {
 
         pollenLauncherMotor.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         pollenLauncherMotor.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(40, 0, 0, 12.5));
+        flowerRightServo.setPosition(flowerRightStartPos);
 
         pollenLauncherServo.setPower(POLLEN_MIN_POWER);
         pollenLauncherServo.setDirection(DcMotorSimple.Direction.REVERSE);
+        flowerLeftStartPos = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_FLOWER_LEFT_START_POS, DEFAULT_FLOWER_LEFT_START_POS);
+        flowerLeftEndPos = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_FLOWER_LEFT_END_POS, DEFAULT_FLOWER_LEFT_END_POS);
+        flowerRightStartPos = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_FLOWER_RIGHT_START_POS, DEFAULT_FLOWER_RIGHT_START_POS);
+        flowerRightEndPos = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_FLOWER_RIGHT_END_POS, DEFAULT_FLOWER_RIGHT_END_POS);
+
 
         // Wait for the game to start
         while (opModeInInit()) {
             telemetry.addData(">", "Robot Heading = %4.0f", getHeading());
             telemetry.addData("Configured Velocity", pollenTargetVelocity);
             telemetry.addData("Configured Power", pollenTargetPower);
+
             telemetry.update();
         }
 
@@ -142,7 +164,8 @@ public class NewAutoCodeA extends LinearOpMode {
         leftBackDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         rightBackDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         imu.resetYaw();
-
+        flowerLeftServo.setPosition(flowerLeftStartPos);
+        flowerRightServo.setPosition(flowerRightStartPos);
         pollenLauncherMotor.setVelocity(pollenTargetVelocity); // flywheel warming up
         sleep(flywheelWarmupMs);
         pollenLauncherServo.setPower(pollenTargetPower);

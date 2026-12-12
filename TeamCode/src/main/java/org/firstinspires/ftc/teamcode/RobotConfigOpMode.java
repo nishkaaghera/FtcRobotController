@@ -113,7 +113,7 @@ public class RobotConfigOpMode extends OpMode {
         getOrPut(KEY_AUTO_STAGE1_HOLD_TIME, 0.5);
         getOrPut(KEY_AUTO_STAGE1_DRIVE_STRAIGHT, -85.0);
         getOrPut(KEY_AUTO_STAGE2_TURN_LEFT, 0.0);
-        getOrPut(KEY_AUTO_STAGE2_DRIVE_STRAIGHT, -15.0);
+        getOrPut(KEY_AUTO_STAGE2_DRIVE_STRAIGHT, -20.0);
 
         getOrPut(KEY_AUTO_B_STAGE1_DRIVE_STRAIGHT, -15.0);
         getOrPut(KEY_AUTO_B_STAGE1_HEADING, 0.0);
@@ -128,10 +128,10 @@ public class RobotConfigOpMode extends OpMode {
         getOrPut(KEY_TELEOP_INTAKE_BOOST, 0.5);
         getOrPut(KEY_TELEOP_LAUNCHER_MIN_VELOCITY, 1250);
         getOrPut(KEY_TELEOP_TARGET_VELOCITY_POLLEN, 1875);
-        getOrPut(KEY_TELEOP_TARGET_VELOCITY_NECTAR, 1900);
+        getOrPut(KEY_TELEOP_TARGET_VELOCITY_NECTAR, 2025);
 
-        getOrPut(KEY_TELEOP_FLOWER_LEFT_START_POS, 0.0);
-        getOrPut(KEY_TELEOP_FLOWER_LEFT_END_POS, 0.5);
+        getOrPut(KEY_TELEOP_FLOWER_LEFT_START_POS, 0.05);
+        getOrPut(KEY_TELEOP_FLOWER_LEFT_END_POS, 0.35);
         getOrPut(KEY_TELEOP_FLOWER_RIGHT_START_POS, 0.0);
         getOrPut(KEY_TELEOP_FLOWER_RIGHT_END_POS, 0.5);
     }
