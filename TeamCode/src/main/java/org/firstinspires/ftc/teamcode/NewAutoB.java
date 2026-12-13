@@ -49,6 +49,9 @@ public class NewAutoB extends LinearOpMode {
     private double autoTurnSpeed;
     private double autoPDriveGain;
     private double autoPTurnGain;
+    private double flowerLeftStartPos;
+    private double flowerLeftEndPos;
+    private Servo flowerLeftServo = null;
 
     // Auto B Stage Configuration Variables
     private double autoBStage1DriveStraightConfig;
@@ -73,6 +76,8 @@ public class NewAutoB extends LinearOpMode {
     static final double WHEEL_DIAMETER_INCHES = 4.9;  // Wheel circumference
     static final double COUNTS_PER_INCH = (COUNTS_PER_MOTOR_REV * DRIVE_GEAR_REDUCTION) /
             (WHEEL_DIAMETER_INCHES * Math.PI);
+    public static final double DEFAULT_FLOWER_LEFT_START_POS = 0.31;
+    public static final double DEFAULT_FLOWER_LEFT_END_POS = 0.0;
 
     static final double HEADING_THRESHOLD = 1.0;
 
@@ -100,6 +105,8 @@ public class NewAutoB extends LinearOpMode {
         autoBStage3DriveStraightConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_B_STAGE3_DRIVE_STRAIGHT, -60.0);
         autoBStage3HeadingConfig = getBlackboardDouble(RobotConfigOpMode.KEY_AUTO_B_STAGE3_HEADING, -90.0);
 
+        flowerLeftStartPos = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_FLOWER_LEFT_START_POS, DEFAULT_FLOWER_LEFT_START_POS);
+        flowerLeftEndPos = getBlackboardDouble(RobotConfigOpMode.KEY_TELEOP_FLOWER_LEFT_END_POS, DEFAULT_FLOWER_LEFT_END_POS);
         // Initialize drive system variables
         leftFrontDrive = hardwareMap.get(DcMotor.class, "left_front_drive");
         leftBackDrive = hardwareMap.get(DcMotor.class, "left_back_drive");
@@ -107,7 +114,7 @@ public class NewAutoB extends LinearOpMode {
         rightBackDrive = hardwareMap.get(DcMotor.class, "right_back_drive");
         pollenLauncherMotor = hardwareMap.get(DcMotorEx.class, "pollen_motor");
         pollenLauncherServo = hardwareMap.get(CRServo.class, "pollen_servo");
-
+        flowerLeftServo = hardwareMap.get(Servo.class, "flower_left_servo");
         leftFrontDrive.setDirection(DcMotor.Direction.REVERSE);
         rightFrontDrive.setDirection(DcMotor.Direction.FORWARD);
         leftBackDrive.setDirection(DcMotor.Direction.REVERSE);
@@ -148,7 +155,7 @@ public class NewAutoB extends LinearOpMode {
         leftBackDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         rightBackDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         imu.resetYaw();
-
+        flowerLeftServo.setPosition(flowerLeftStartPos);
         pollenLauncherMotor.setVelocity(pollenTargetVelocity); // flywheel warming up
         sleep(flywheelWarmupMs);
         pollenLauncherServo.setPower(pollenTargetPower);

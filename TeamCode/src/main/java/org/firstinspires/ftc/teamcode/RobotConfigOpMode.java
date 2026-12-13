@@ -130,8 +130,8 @@ public class RobotConfigOpMode extends OpMode {
         getOrPut(KEY_TELEOP_TARGET_VELOCITY_POLLEN, 1875);
         getOrPut(KEY_TELEOP_TARGET_VELOCITY_NECTAR, 2025);
 
-        getOrPut(KEY_TELEOP_FLOWER_LEFT_START_POS, 0.05);
-        getOrPut(KEY_TELEOP_FLOWER_LEFT_END_POS, 0.35);
+        getOrPut(KEY_TELEOP_FLOWER_LEFT_START_POS, 0.31);
+        getOrPut(KEY_TELEOP_FLOWER_LEFT_END_POS, 0.035);
         getOrPut(KEY_TELEOP_FLOWER_RIGHT_START_POS, 0.0);
         getOrPut(KEY_TELEOP_FLOWER_RIGHT_END_POS, 0.5);
     }

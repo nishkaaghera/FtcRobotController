@@ -69,8 +69,8 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
     public static final int DEFAULT_LAUNCHER_TARGET_VELOCITY_POLLEN = 1900;
     public static final int DEFAULT_LAUNCHER_TARGET_VELOCITY = 1975;
 
-    public static final double DEFAULT_FLOWER_LEFT_START_POS = 0.0;
-    public static final double DEFAULT_FLOWER_LEFT_END_POS = 0.5;
+    public static final double DEFAULT_FLOWER_LEFT_START_POS = 0.31;
+    public static final double DEFAULT_FLOWER_LEFT_END_POS = 0.03;
     public static final double DEFAULT_FLOWER_RIGHT_START_POS = 0.0;
     public static final double DEFAULT_FLOWER_RIGHT_END_POS = 0.5;
 
@@ -288,8 +288,8 @@ public class NewTestRobotTeleOpMecanum extends OpMode {
 
         pollenLauncherServo.setPower(pollenPower);
 
-        if (gamepad1.right_bumper && pollenLauncherMotor.getVelocity() > launcherMinVelocity && nectarLauncherMotor.getVelocity() > launcherMinVelocity) {
-            intakePower += teleOpIntakeBoost;
-        }
+        //if (gamepad1.right_bumper && pollenLauncherMotor.getVelocity() > launcherMinVelocity && nectarLauncherMotor.getVelocity() > launcherMinVelocity) {
+           // intakePower += teleOpIntakeBoost;
+        //}
     }
 }
